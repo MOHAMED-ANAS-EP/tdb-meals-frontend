@@ -10,7 +10,7 @@ Pure vegetarian meal coupon pre-order web application for the **Travancore Devas
 - **React Hook Form + Yup** — declarative schema-based inline validation with focus-on-first-error
 - **React Router v6** — `/` (Order Meals) and `/orders` (Staff Orders) with URL-synced filters & server-style pagination
 - **ESLint 9** (flat config) — strict TypeScript and React Hooks rules
-- **English / Malayalam i18n** — zero-bloat typed dictionary & `LanguageProvider` (`localStorage` persisted, updates `<html lang="en|ml">`)
+- **5-language i18n (English, മലയാളം, தமிழ், ಕನ್ನಡ, हिन्दी)** — zero-bloat typed dictionary & `LanguageProvider` (`localStorage` persisted, updates `<html lang="en|ml|ta|kn|hi">`)
 - **ErrorBoundary + typed `ApiError` + `try/catch`** — resilient error recovery everywhere
 - **Vitest + React Testing Library + user-event** — label/role-based automated tests
 

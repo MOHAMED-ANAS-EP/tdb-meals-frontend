@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ClipboardList, Languages, UtensilsCrossed } from 'lucide-react';
 import { useI18n } from '../../i18n/LanguageContext';
+import { LANGUAGE_OPTIONS, type Language } from '../../i18n/translations';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -16,12 +17,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       isActive
         ? 'bg-[#7A1F1F] text-white shadow-xs'
         : 'text-[#57534E] hover:bg-[#F3ECE1] hover:text-[#1C1917]',
-    ].join(' ');
-
-  const langBtnClass = (active: boolean) =>
-    [
-      'rounded-md px-2.5 py-1 text-xs font-semibold transition whitespace-nowrap',
-      active ? 'bg-[#7A1F1F] text-white shadow-xs' : 'text-[#57534E] hover:text-[#1C1917]',
     ].join(' ');
 
   return (
@@ -66,28 +61,23 @@ export function AppLayout({ children }: AppLayoutProps) {
               </NavLink>
             </nav>
 
-            <div
-              role="group"
-              aria-label={t.langToggleLabel}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E7E0D4] bg-[#FAF7F2] p-0.5"
-            >
-              <Languages className="ml-1.5 h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-              <button
-                type="button"
-                aria-pressed={language === 'en'}
-                onClick={() => setLanguage('en')}
-                className={langBtnClass(language === 'en')}
+            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E7E0D4] bg-[#FAF7F2] px-2 py-1">
+              <Languages className="h-3.5 w-3.5 shrink-0 text-[#7A1F1F]" aria-hidden="true" />
+              <label htmlFor="language-select" className="sr-only">
+                {t.langToggleLabel}
+              </label>
+              <select
+                id="language-select"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as Language)}
+                className="bg-transparent text-xs font-semibold text-[#1C1917] outline-none"
               >
-                EN
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === 'ml'}
-                onClick={() => setLanguage('ml')}
-                className={langBtnClass(language === 'ml')}
-              >
-                മലയാളം
-              </button>
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.nativeLabel}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

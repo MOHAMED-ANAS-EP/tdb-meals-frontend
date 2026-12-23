@@ -115,22 +115,33 @@ describe('P5 – Mobile & Accessibility', () => {
     await screen.findByText(/page 1 of 6/i);
   });
 
-  it('switches UI between English and Malayalam and omits the mock API dropdown', async () => {
+  it('switches UI across English, Malayalam, Tamil, Kannada, and Hindi and omits mock dropdown', async () => {
     const user = userEvent.setup();
     renderWithProviders(<App />);
 
     await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
     expect(screen.queryByLabelText(/mock api fail rate/i)).not.toBeInTheDocument();
 
-    const mlButton = screen.getByRole('button', { name: 'മലയാളം' });
-    await user.click(mlButton);
+    const langSelect = screen.getByLabelText(/select language/i);
 
+    await user.selectOptions(langSelect, 'ml');
     expect(document.documentElement.lang).toBe('ml');
     expect(screen.getByText('തിരുവിതാംകൂർ ദേവസ്വം ബോർഡ്')).toBeInTheDocument();
     expect(screen.getByLabelText('തീർത്ഥാടന കേന്ദ്രം')).toBeInTheDocument();
-    expect(screen.getByLabelText('ഭക്ഷണം തിരയുക')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'EN' }));
+    await user.selectOptions(screen.getByLabelText('ഭാഷ തിരഞ്ഞെടുക്കുക'), 'ta');
+    expect(document.documentElement.lang).toBe('ta');
+    expect(screen.getByText('திருவிதாங்கூர் தேவசம் வாரியம்')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('மொழியைத் தேர்ந்தெடுக்கவும்'), 'kn');
+    expect(document.documentElement.lang).toBe('kn');
+    expect(screen.getByText('ತಿರುವಾಂಕೂರು ದೇವಸ್ವಂ ಮಂಡಳಿ')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ'), 'hi');
+    expect(document.documentElement.lang).toBe('hi');
+    expect(screen.getByText('त्रावणकोर देवस्वोम बोर्ड')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('भाषा चुनें'), 'en');
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByText('Travancore Devaswom Board')).toBeInTheDocument();
   });
@@ -142,7 +153,7 @@ describe('P5 – Mobile & Accessibility', () => {
     expect(await screen.findByText(/showing 1–10 of 52 orders/i)).toBeInTheDocument();
     expect(screen.getByText(/page 1 of 6/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'മലയാളം' }));
+    await user.selectOptions(screen.getByLabelText(/select language/i), 'ml');
     expect(screen.getByText('ആകെ 52 ഓർഡറുകളിൽ 1–10 കാണിക്കുന്നു')).toBeInTheDocument();
     expect(screen.getByText('പേജ് 1 / 6')).toBeInTheDocument();
   });

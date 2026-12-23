@@ -7,9 +7,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { TRANSLATIONS, type Language, type Translations } from './translations';
+import {
+  LANGUAGE_OPTIONS,
+  TRANSLATIONS,
+  type Language,
+  type Translations,
+} from './translations';
 
 export const LANGUAGE_STORAGE_KEY = 'tdb_meals_lang';
+
+const VALID_LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((opt) => opt.code));
 
 interface LanguageContextValue {
   language: Language;
@@ -22,8 +29,8 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 function loadInitialLanguage(): Language {
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored === 'ml' || stored === 'en') {
-      return stored;
+    if (stored && VALID_LANGUAGES.has(stored)) {
+      return stored as Language;
     }
   } catch (err) {
     console.warn('Could not read saved language preference:', err);
