@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/LanguageContext';
 import type { Order } from '../../types/domain';
 import { formatINR } from '../../utils/currency';
 import { formatDisplayDate } from '../../utils/date';
@@ -15,6 +16,7 @@ function summarizeMeals(order: Order): string {
 }
 
 export function OrdersTable({ orders, cancellingOrderId, onRequestCancel }: OrdersTableProps) {
+  const { t } = useI18n();
   return (
     <div className="space-y-3">
       {/* Mobile & small tablet stacked cards (zero horizontal overflow at 360px) */}
@@ -63,7 +65,7 @@ export function OrdersTable({ orders, cancellingOrderId, onRequestCancel }: Orde
                   aria-label={`Cancel order ${order.orderNumber}`}
                   className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {cancellingOrderId === order.id ? 'Cancelling…' : 'Cancel order'}
+                  {cancellingOrderId === order.id ? t.cancelling : t.cancelOrder}
                 </button>
               )}
             </div>
@@ -122,7 +124,7 @@ export function OrdersTable({ orders, cancellingOrderId, onRequestCancel }: Orde
                       aria-label={`Cancel order ${order.orderNumber}`}
                       className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {cancellingOrderId === order.id ? 'Cancelling…' : 'Cancel'}
+                      {cancellingOrderId === order.id ? t.cancelling : t.cancel}
                     </button>
                   ) : (
                     <span className="text-xs text-stone-400">—</span>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, SearchX } from 'lucide-react';
 import { cancelOrder, getOrders } from '../api/mealsApi';
+import { useI18n } from '../i18n/LanguageContext';
 import {
   getErrorMessage,
   type Order,
@@ -38,6 +39,7 @@ function parsePageSize(raw: string | null): number {
 }
 
 export function OrdersPage() {
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const dateFilter = searchParams.get('date') ?? '';
@@ -172,12 +174,9 @@ export function OrdersPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-[#1C1917] sm:text-2xl">
-              Dining Hall Staff Orders
+              {t.staffHeading}
             </h1>
-            <p className="mt-1 text-sm text-[#57534E]">
-              Look up pre-ordered meal coupons by date, status, or pilgrim phone number. Filters and
-              page position are preserved in the URL across refreshes.
-            </p>
+            <p className="mt-1 text-sm text-[#57534E]">{t.staffSubtitle}</p>
           </div>
         </div>
       </section>

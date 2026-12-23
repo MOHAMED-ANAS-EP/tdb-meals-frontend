@@ -10,6 +10,7 @@ Pure vegetarian meal coupon pre-order web application for the **Travancore Devas
 - **React Hook Form + Yup** — declarative schema-based inline validation with focus-on-first-error
 - **React Router v6** — `/` (Order Meals) and `/orders` (Staff Orders) with URL-synced filters & server-style pagination
 - **ESLint 9** (flat config) — strict TypeScript and React Hooks rules
+- **English / Malayalam i18n** — zero-bloat typed dictionary & `LanguageProvider` (`localStorage` persisted, updates `<html lang="en|ml">`)
 - **ErrorBoundary + typed `ApiError` + `try/catch`** — resilient error recovery everywhere
 - **Vitest + React Testing Library + user-event** — label/role-based automated tests
 
@@ -56,7 +57,7 @@ src/
 All backend calls live in `src/api/` and store data **in memory**:
 
 - Random network latency: **200–1000 ms**
-- Configurable failure rate: **default 10%** (adjust via `VITE_MOCK_FAILURE_RATE` env var or the footer **Mock API fail rate** selector: `0% / 10% / 50% / 100%`)
+- Configurable failure rate: **default 10%** (adjust via `VITE_MOCK_FAILURE_RATE` env var or `setMockFailureRate()` in `src/api/config.ts`)
 - Seeded data: **3 pilgrim centres** (*Sabarimala Sannidhanam*, *Pamba*, *Nilakkal*), **8–10 vegetarian meals per centre** (including inactive seasonal items), **2–3 dining halls per centre**, and **52 existing orders**
 - Server-style pagination (`page`, `pageSize`) on `getOrders(query)`
 - Idempotency key support on `createOrder(request)` scoped to payload fingerprint

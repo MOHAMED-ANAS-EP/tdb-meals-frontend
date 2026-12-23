@@ -114,4 +114,24 @@ describe('P5 – Mobile & Accessibility', () => {
 
     await screen.findByText(/page 1 of 6/i);
   });
+
+  it('switches UI between English and Malayalam and omits the mock API dropdown', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />);
+
+    await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
+    expect(screen.queryByLabelText(/mock api fail rate/i)).not.toBeInTheDocument();
+
+    const mlButton = screen.getByRole('button', { name: 'മലയാളം' });
+    await user.click(mlButton);
+
+    expect(document.documentElement.lang).toBe('ml');
+    expect(screen.getByText('തിരുവിതാംകൂർ ദേവസ്വം ബോർഡ്')).toBeInTheDocument();
+    expect(screen.getByLabelText('തീർത്ഥാടന കേന്ദ്രം')).toBeInTheDocument();
+    expect(screen.getByLabelText('ഭക്ഷണം തിരയുക')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'EN' }));
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByText('Travancore Devaswom Board')).toBeInTheDocument();
+  });
 });

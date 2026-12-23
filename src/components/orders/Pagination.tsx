@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 
 interface PaginationProps {
   page: number;
@@ -17,6 +18,7 @@ export function Pagination({
   onPageChange,
   disabled = false,
 }: PaginationProps) {
+  const { t } = useI18n();
   if (total === 0) {
     return null;
   }
@@ -43,7 +45,7 @@ export function Pagination({
           className="inline-flex items-center gap-1 rounded-lg border border-[#E7E0D4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917] transition hover:bg-[#F3ECE1] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Previous</span>
+          <span>{t.previous}</span>
         </button>
 
         <span className="tabular-nums px-2 text-xs font-semibold text-[#1C1917]">
@@ -56,7 +58,7 @@ export function Pagination({
           onClick={() => onPageChange(page + 1)}
           className="inline-flex items-center gap-1 rounded-lg border border-[#E7E0D4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917] transition hover:bg-[#F3ECE1] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span>Next</span>
+          <span>{t.next}</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>

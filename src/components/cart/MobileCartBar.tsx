@@ -1,9 +1,11 @@
 import { ArrowDown, ShoppingBag } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import { selectCartItemCount, selectCartTotal } from '../../store/cartSlice';
 import { useAppSelector } from '../../store/hooks';
 import { formatINR } from '../../utils/currency';
 
 export function MobileCartBar() {
+  const { t } = useI18n();
   const itemCount = useAppSelector(selectCartItemCount);
   const total = useAppSelector(selectCartTotal);
 
@@ -38,7 +40,7 @@ export function MobileCartBar() {
           </div>
           <div className="min-w-0">
             <p className="tabular-nums truncate text-xs font-medium text-[#57534E]">
-              {itemCount} {itemCount === 1 ? 'meal' : 'meals'} in cart
+              {itemCount} {itemCount === 1 ? t.mealInCart : t.mealsInCart}
             </p>
             <p className="tabular-nums text-sm font-bold text-[#7A1F1F]">{formatINR(total)}</p>
           </div>
@@ -49,7 +51,7 @@ export function MobileCartBar() {
           onClick={handleJumpToCart}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#7A1F1F] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#5E1616]"
         >
-          <span>View cart</span>
+          <span>{t.viewCart}</span>
           <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
