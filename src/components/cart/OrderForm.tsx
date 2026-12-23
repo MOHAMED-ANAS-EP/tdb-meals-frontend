@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/LanguageContext';
 import { selectCartItemCount } from '../../store/cartSlice';
 import { useAppSelector } from '../../store/hooks';
 import type { DiningHall } from '../../types/domain';
-import { getTodayLocalISO } from '../../utils/date';
+import { getMaxBookingDateISO, getTodayLocalISO } from '../../utils/date';
 import { createOrderSchema, type OrderFormValues } from '../../utils/orderSchema';
 import { NetworkBanner } from '../ui/NetworkBanner';
 
@@ -33,6 +33,7 @@ export function OrderForm({
   const itemCount = useAppSelector(selectCartItemCount);
   const submittingGuardRef = useRef(false);
   const todayISO = getTodayLocalISO();
+  const maxDateISO = getMaxBookingDateISO();
 
   const hallIds = useMemo(() => diningHalls.map((h) => h.id), [diningHalls]);
   const schema = useMemo(() => createOrderSchema(hallIds), [hallIds]);
@@ -181,6 +182,7 @@ export function OrderForm({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
+            maxLength={16}
             disabled={isSubmitting}
             placeholder={t.phonePlaceholder}
             aria-invalid={Boolean(errors.phone)}
@@ -239,6 +241,7 @@ export function OrderForm({
             id="meal-date"
             type="date"
             min={todayISO}
+            max={maxDateISO}
             disabled={isSubmitting}
             aria-invalid={Boolean(errors.mealDate)}
             aria-describedby={errors.mealDate ? 'meal-date-error' : undefined}

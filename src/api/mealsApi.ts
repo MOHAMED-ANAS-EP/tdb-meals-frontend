@@ -8,8 +8,15 @@ import {
   type OrdersQuery,
   type PaginatedOrders,
 } from '../types/domain';
-import { getTodayLocalISO, isPastDate, isValidISODate } from '../utils/date';
-import { normalizePhone } from '../utils/phone';
+import {
+  getMaxBookingDateISO,
+  getTodayLocalISO,
+  isBeyondMaxBookingWindow,
+  isPastDate,
+  isValidISODate,
+} from '../utils/date';
+import { isValidPilgrimName, sanitizeName } from '../utils/orderSchema';
+import { isValidIndianMobile, normalizePhone } from '../utils/phone';
 import { getMockApiConfig } from './config';
 import { SEED_CENTRES, SEED_DINING_HALLS, SEED_MEALS, buildSeedOrders } from './mockData';
 
@@ -90,25 +97,33 @@ export async function createOrder(request: CreateOrderRequest): Promise<Order> {
     throw new ApiError('Selected dining hall does not belong to this centre.', 400, false);
   }
 
-  const trimmedName = request.pilgrimName.trim();
-  if (trimmedName.length < 2) {
+  const trimmedName = sanitizeName(request.pilgrimName);
+  if (!isValidPilgrimName(trimmedName)) {
     throw new ApiError('Please enter a valid pilgrim name.', 400, false);
   }
 
-  const phone = normalizePhone(request.phone);
-  if (!/^[6-9]\d{9}$/.test(phone)) {
+  if (!isValidIndianMobile(request.phone)) {
     throw new ApiError('Please enter a valid 10-digit Indian mobile number.', 400, false);
   }
+  const phone = normalizePhone(request.phone);
 
   if (!isValidISODate(request.mealDate) || isPastDate(request.mealDate, getTodayLocalISO())) {
     throw new ApiError('Meal date cannot be in the past.', 400, false);
+  }
+  if (isBeyondMaxBookingWindow(request.mealDate, getMaxBookingDateISO())) {
+    throw new ApiError('Meal date is beyond the allowed advance booking window.', 400, false);
   }
 
   if (!request.items || request.items.length === 0) {
     throw new ApiError('Your cart is empty. Add at least one meal.', 400, false);
   }
 
+  const seenMealIds = new Set<string>();
   const resolvedItems = request.items.map((item) => {
+    if (seenMealIds.has(item.mealId)) {
+      throw new ApiError('Duplicate meal entries are not allowed in a single order.', 400, false);
+    }
+    seenMealIds.add(item.mealId);
     const meal = SEED_MEALS.find(
       (m) => m.id === item.mealId && m.centreId === request.centreId,
     );
@@ -159,11 +174,16 @@ export async function getOrders(query: OrdersQuery = {}): Promise<PaginatedOrder
 
   const pageSize = Math.max(1, Math.min(50, Math.floor(query.pageSize ?? 10)));
   const requestedPage = Math.max(1, Math.floor(query.page ?? 1));
-  const normalizedPhone = query.phone ? normalizePhone(query.phone) : '';
+  const rawPhoneQuery = query.phone?.trim() ?? '';
+  const hasInvalidPhoneChars = rawPhoneQuery.length > 0 && !/^[\d\s\-()+]+$/.test(rawPhoneQuery);
+  const normalizedPhone = rawPhoneQuery ? normalizePhone(rawPhoneQuery) : '';
   const statusFilter = query.status && query.status !== 'ALL' ? query.status : undefined;
   const dateFilter = query.date && isValidISODate(query.date) ? query.date : undefined;
 
   const filtered = ordersDb.filter((order) => {
+    if (hasInvalidPhoneChars) {
+      return false;
+    }
     if (dateFilter && order.mealDate !== dateFilter) {
       return false;
     }

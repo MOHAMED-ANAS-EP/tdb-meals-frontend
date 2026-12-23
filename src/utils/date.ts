@@ -1,5 +1,7 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+export const MAX_ADVANCE_BOOKING_DAYS = 90;
+
 /**
  * Formats a Date object as YYYY-MM-DD in the user's local timezone (avoids UTC drift in IST).
  */
@@ -20,6 +22,10 @@ export function addDaysLocalISO(daysOffset: number): string {
   return toLocalISODate(date);
 }
 
+export function getMaxBookingDateISO(): string {
+  return addDaysLocalISO(MAX_ADVANCE_BOOKING_DAYS);
+}
+
 export function isValidISODate(value: string): boolean {
   if (!ISO_DATE_RE.test(value)) {
     return false;
@@ -38,6 +44,16 @@ export function isPastDate(isoDate: string, todayISO = getTodayLocalISO()): bool
     return false;
   }
   return isoDate < todayISO;
+}
+
+export function isBeyondMaxBookingWindow(
+  isoDate: string,
+  maxDateISO = getMaxBookingDateISO(),
+): boolean {
+  if (!isValidISODate(isoDate)) {
+    return false;
+  }
+  return isoDate > maxDateISO;
 }
 
 export function formatDisplayDate(isoDate: string): string {
