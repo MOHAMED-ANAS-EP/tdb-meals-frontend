@@ -40,11 +40,12 @@ export function OrderForm({
     handleSubmit,
     setValue,
     getValues,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = useForm<OrderFormValues>({
     resolver: yupResolver(schema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
+    shouldFocusError: true,
     defaultValues: {
       pilgrimName: '',
       phone: '',
@@ -52,6 +53,8 @@ export function OrderForm({
       mealDate: todayISO,
     },
   });
+
+  const errorEntries = Object.entries(errors);
 
   // Reset dining hall selection if it no longer belongs to the active centre
   useEffect(() => {
@@ -112,6 +115,16 @@ export function OrderForm({
             onRetry={onRetryHalls}
             isRetrying={hallsLoading}
           />
+        </div>
+      )}
+
+      {submitCount > 0 && errorEntries.length > 0 && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-[#991B1B]"
+        >
+          Please fix {errorEntries.length} {errorEntries.length === 1 ? 'field' : 'fields'} highlighted below before placing your order.
         </div>
       )}
 
