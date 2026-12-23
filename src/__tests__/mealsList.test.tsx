@@ -69,12 +69,17 @@ describe('P1 – Meals List', () => {
     const user = userEvent.setup();
     render(<OrderPage />);
 
-    expect(await screen.findByText('Sadhya Special Meal')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sadhya Special Meal' })).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText(/search meals/i);
+    await user.type(searchInput, 'sadhya');
 
     const centreSelect = screen.getByLabelText(/pilgrim centre/i);
     await user.selectOptions(centreSelect, 'ctr-pamba');
 
-    expect(await screen.findByText('Pamba Kanji Meal')).toBeInTheDocument();
-    expect(screen.queryByText('Sadhya Special Meal')).not.toBeInTheDocument();
+    expect(searchInput).toHaveValue('');
+    expect(await screen.findByRole('heading', { name: 'Pamba Kanji Meal' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sadhya Special Meal' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/showing 8 active meals/i);
   });
 });

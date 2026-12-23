@@ -72,6 +72,7 @@ export function OrderPage() {
 
   const handleCentreChange = (centreId: string) => {
     setSelectedCentreId(centreId);
+    setSearchQuery('');
   };
 
   return (

@@ -102,11 +102,20 @@ export function MealsList({
     );
   }
 
+  const resultSummary = normalizedQuery
+    ? `Showing ${filteredMeals.length} ${filteredMeals.length === 1 ? 'meal' : 'meals'} matching "${searchQuery.trim()}"`
+    : `Showing ${filteredMeals.length} active ${filteredMeals.length === 1 ? 'meal' : 'meals'}`;
+
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {filteredMeals.map((meal) => (
-        <MealCard key={meal.id} meal={meal} />
-      ))}
+    <div className="space-y-3">
+      <p role="status" aria-live="polite" className="text-xs font-medium text-[#57534E]">
+        {resultSummary}
+      </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredMeals.map((meal) => (
+          <MealCard key={meal.id} meal={meal} />
+        ))}
+      </div>
     </div>
   );
 }
