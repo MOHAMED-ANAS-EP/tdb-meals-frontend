@@ -82,9 +82,12 @@ export function OrdersFilters({
           <input
             id="filter-phone"
             type="search"
-            inputMode="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={phone}
-            onChange={(event) => onPhoneChange(event.target.value)}
+            onChange={(event) =>
+              onPhoneChange(event.target.value.replace(/\D/g, '').slice(0, 10))
+            }
             placeholder="e.g. 98470"
             className="w-full rounded-xl border border-[#E7E0D4] bg-white px-3 py-2 text-sm text-[#1C1917] shadow-xs placeholder:text-stone-400 hover:border-[#C9BFA9]"
           />

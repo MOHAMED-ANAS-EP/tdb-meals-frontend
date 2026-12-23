@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { AlertCircle, CalendarDays, Loader2, Phone, User, Utensils } from 'lucide-react';
@@ -8,6 +8,7 @@ import { useAppSelector } from '../../store/hooks';
 import type { DiningHall } from '../../types/domain';
 import { getMaxBookingDateISO, getTodayLocalISO } from '../../utils/date';
 import { createOrderSchema, type OrderFormValues } from '../../utils/orderSchema';
+import { normalizePhone } from '../../utils/phone';
 import { NetworkBanner } from '../ui/NetworkBanner';
 
 interface OrderFormProps {
@@ -180,15 +181,21 @@ export function OrderForm({
           <input
             id="pilgrim-phone"
             type="tel"
-            inputMode="tel"
+            inputMode="numeric"
             autoComplete="tel"
-            maxLength={16}
+            maxLength={14}
             disabled={isSubmitting}
             placeholder={t.phonePlaceholder}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'pilgrim-phone-error' : undefined}
             className={inputBaseClass(Boolean(errors.phone))}
-            {...register('phone')}
+            {...register('phone', {
+              onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                // Immediately strip letters and symbols; smart-strip +91/0 prefixes on paste
+                const cleaned = normalizePhone(event.target.value).slice(0, 10);
+                event.target.value = cleaned;
+              },
+            })}
           />
           {errors.phone && (
             <p id="pilgrim-phone-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
