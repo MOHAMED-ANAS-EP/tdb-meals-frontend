@@ -19,6 +19,7 @@ import { CentreSelector } from '../components/meals/CentreSelector';
 import { MealSearch } from '../components/meals/MealSearch';
 import { MealsList } from '../components/meals/MealsList';
 import { CartPanel } from '../components/cart/CartPanel';
+import { MobileCartBar } from '../components/cart/MobileCartBar';
 import { OrderForm } from '../components/cart/OrderForm';
 import { OrderConfirmation } from '../components/cart/OrderConfirmation';
 import { NetworkBanner } from '../components/ui/NetworkBanner';
@@ -225,7 +226,7 @@ export function OrderPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${cartItemCount > 0 ? 'pb-20 lg:pb-0' : ''}`}>
       <section className="rounded-2xl border border-[#E7E0D4] bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-xl font-bold tracking-tight text-[#1C1917] sm:text-2xl">
@@ -311,6 +312,8 @@ export function OrderPage() {
         onConfirm={confirmCentreSwitch}
         onCancel={() => setPendingCentreId(null)}
       />
+
+      <MobileCartBar />
     </div>
   );
 }

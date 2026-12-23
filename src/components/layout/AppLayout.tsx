@@ -65,7 +65,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-1.5">
+          <nav aria-label="Primary navigation" className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
             <NavLink to="/" end className={navLinkClass}>
               <UtensilsCrossed className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Order Meals</span>
