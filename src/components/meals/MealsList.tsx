@@ -111,7 +111,7 @@ export function MealsList({
       <p role="status" aria-live="polite" className="text-xs font-medium text-[#57534E]">
         {resultSummary}
       </p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {filteredMeals.map((meal) => (
           <MealCard key={meal.id} meal={meal} />
         ))}

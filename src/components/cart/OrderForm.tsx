@@ -1,0 +1,239 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { CalendarDays, CheckCircle2, Phone, User, Utensils } from 'lucide-react';
+import { selectCartItemCount } from '../../store/cartSlice';
+import { useAppSelector } from '../../store/hooks';
+import type { DiningHall } from '../../types/domain';
+import { getTodayLocalISO } from '../../utils/date';
+import { createOrderSchema, type OrderFormValues } from '../../utils/orderSchema';
+import { NetworkBanner } from '../ui/NetworkBanner';
+
+interface OrderFormProps {
+  diningHalls: DiningHall[];
+  hallsLoading: boolean;
+  hallsError: string | null;
+  onRetryHalls: () => void;
+  onValidSubmit?: (values: OrderFormValues, hall: DiningHall) => Promise<void> | void;
+}
+
+export function OrderForm({
+  diningHalls,
+  hallsLoading,
+  hallsError,
+  onRetryHalls,
+  onValidSubmit,
+}: OrderFormProps) {
+  const itemCount = useAppSelector(selectCartItemCount);
+  const [validatedMessage, setValidatedMessage] = useState<string | null>(null);
+  const todayISO = getTodayLocalISO();
+
+  const hallIds = useMemo(() => diningHalls.map((h) => h.id), [diningHalls]);
+  const schema = useMemo(() => createOrderSchema(hallIds), [hallIds]);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<OrderFormValues>({
+    resolver: yupResolver(schema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      pilgrimName: '',
+      phone: '',
+      diningHallId: '',
+      mealDate: todayISO,
+    },
+  });
+
+  // Reset dining hall selection if it no longer belongs to the active centre
+  useEffect(() => {
+    const currentHall = getValues('diningHallId');
+    if (currentHall && !diningHalls.some((hall) => hall.id === currentHall)) {
+      setValue('diningHallId', '', { shouldValidate: false });
+    }
+  }, [diningHalls, getValues, setValue]);
+
+  const submitHandler = handleSubmit(async (values) => {
+    setValidatedMessage(null);
+    const hall = diningHalls.find((h) => h.id === values.diningHallId);
+    if (!hall) {
+      return;
+    }
+    if (onValidSubmit) {
+      await onValidSubmit(values, hall);
+      return;
+    }
+    setValidatedMessage(
+      `Order details validated for ${values.pilgrimName.trim()} at ${hall.name}. Order submission arrives in PR #3.`,
+    );
+  });
+
+  const inputBaseClass = (hasError: boolean) =>
+    [
+      'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#1C1917] shadow-xs transition placeholder:text-stone-400',
+      hasError
+        ? 'border-[#B91C1C] bg-red-50/30 focus:border-[#B91C1C]'
+        : 'border-[#E7E0D4] hover:border-[#C9BFA9]',
+    ].join(' ');
+
+  return (
+    <form
+      onSubmit={(event) => {
+        void submitHandler(event);
+      }}
+      noValidate
+      aria-labelledby="order-form-heading"
+      className="rounded-2xl border border-[#E7E0D4] bg-white p-5 shadow-xs"
+    >
+      <h2 id="order-form-heading" className="text-base font-semibold text-[#1C1917]">
+        Pilgrim & Dining Details
+      </h2>
+      <p className="mt-1 text-xs text-[#57534E]">
+        All fields are required to reserve your meal coupon.
+      </p>
+
+      {hallsError && (
+        <div className="mt-4">
+          <NetworkBanner
+            title="Could not load dining halls"
+            message={hallsError}
+            onRetry={onRetryHalls}
+            isRetrying={hallsLoading}
+          />
+        </div>
+      )}
+
+      {validatedMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-xs text-[#166534]"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{validatedMessage}</span>
+        </div>
+      )}
+
+      <div className="mt-4 space-y-4">
+        <div>
+          <label
+            htmlFor="pilgrim-name"
+            className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
+          >
+            <User className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
+            <span>Pilgrim Name</span>
+          </label>
+          <input
+            id="pilgrim-name"
+            type="text"
+            autoComplete="name"
+            placeholder="e.g. Aravind Nair"
+            aria-invalid={Boolean(errors.pilgrimName)}
+            aria-describedby={errors.pilgrimName ? 'pilgrim-name-error' : undefined}
+            className={inputBaseClass(Boolean(errors.pilgrimName))}
+            {...register('pilgrimName')}
+          />
+          {errors.pilgrimName && (
+            <p id="pilgrim-name-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+              {errors.pilgrimName.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="pilgrim-phone"
+            className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
+          >
+            <Phone className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
+            <span>Phone Number</span>
+          </label>
+          <input
+            id="pilgrim-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="10-digit mobile number"
+            aria-invalid={Boolean(errors.phone)}
+            aria-describedby={errors.phone ? 'pilgrim-phone-error' : undefined}
+            className={inputBaseClass(Boolean(errors.phone))}
+            {...register('phone')}
+          />
+          {errors.phone && (
+            <p id="pilgrim-phone-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+              {errors.phone.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="dining-hall"
+            className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
+          >
+            <Utensils className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
+            <span>Dining Hall</span>
+          </label>
+          <select
+            id="dining-hall"
+            disabled={hallsLoading || diningHalls.length === 0}
+            aria-invalid={Boolean(errors.diningHallId)}
+            aria-describedby={errors.diningHallId ? 'dining-hall-error' : undefined}
+            className={inputBaseClass(Boolean(errors.diningHallId))}
+            {...register('diningHallId')}
+          >
+            <option value="">
+              {hallsLoading ? 'Loading dining halls…' : 'Select a dining hall'}
+            </option>
+            {diningHalls.map((hall) => (
+              <option key={hall.id} value={hall.id}>
+                {hall.name}
+              </option>
+            ))}
+          </select>
+          {errors.diningHallId && (
+            <p id="dining-hall-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+              {errors.diningHallId.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="meal-date"
+            className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
+          >
+            <CalendarDays className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
+            <span>Meal Date</span>
+          </label>
+          <input
+            id="meal-date"
+            type="date"
+            min={todayISO}
+            aria-invalid={Boolean(errors.mealDate)}
+            aria-describedby={errors.mealDate ? 'meal-date-error' : undefined}
+            className={inputBaseClass(Boolean(errors.mealDate))}
+            {...register('mealDate')}
+          />
+          {errors.mealDate && (
+            <p id="meal-date-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+              {errors.mealDate.message}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={itemCount === 0}
+          className="w-full rounded-xl bg-[#7A1F1F] px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#5E1616] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+        >
+          {itemCount === 0 ? 'Add meals to place order' : 'Place order'}
+        </button>
+      </div>
+    </form>
+  );
+}
