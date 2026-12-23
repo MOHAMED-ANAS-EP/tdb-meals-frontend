@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { OrderPage } from './pages/OrderPage';
 
 function PlaceholderPage({ title, description }: { title: string; description: string }) {
   return (
@@ -16,15 +17,7 @@ export function App() {
     <ErrorBoundary>
       <AppLayout>
         <Routes>
-          <Route
-            path="/"
-            element={
-              <PlaceholderPage
-                title="Vegetarian Meal Coupon Pre-Order"
-                description="Meals list (P1), Cart & Order Form (P2), and Order Confirmation (P3) arrive in upcoming pull requests."
-              />
-            }
-          />
+          <Route path="/" element={<OrderPage />} />
           <Route
             path="/orders"
             element={
