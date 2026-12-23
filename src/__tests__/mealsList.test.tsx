@@ -17,19 +17,19 @@ describe('P1 – Meals List', () => {
     render(<OrderPage />);
 
     // Wait for initial meals to load
-    expect(await screen.findByText('Veg Lunch Thali')).toBeInTheDocument();
-    expect(screen.getByText('Breakfast')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Veg Lunch Thali' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Breakfast' })).toBeInTheDocument();
 
     // Inactive meals must not be offered
-    expect(screen.queryByText('Festival Pongal Bowl')).not.toBeInTheDocument();
-    expect(screen.queryByText('Late Night Upma')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Festival Pongal Bowl' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Late Night Upma' })).not.toBeInTheDocument();
 
     const searchInput = screen.getByLabelText(/search meals/i);
     await user.type(searchInput, 'lun');
 
-    expect(screen.getByText('Veg Lunch Thali')).toBeInTheDocument();
-    expect(screen.queryByText('Breakfast')).not.toBeInTheDocument();
-    expect(screen.queryByText('Temple Veg Dinner')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Veg Lunch Thali' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Breakfast' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Temple Veg Dinner' })).not.toBeInTheDocument();
   });
 
   it('shows empty state when no meals match and clears search on button click', async () => {
