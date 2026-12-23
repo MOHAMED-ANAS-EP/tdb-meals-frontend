@@ -109,6 +109,9 @@ export function OrdersPage() {
       });
       if (requestIdRef.current === requestId) {
         setData(result);
+        if (result.page !== page) {
+          updateParams({ page: result.page });
+        }
       }
     } catch (err) {
       if (requestIdRef.current === requestId) {
@@ -119,7 +122,7 @@ export function OrdersPage() {
         setIsLoading(false);
       }
     }
-  }, [dateFilter, statusFilter, phoneFilter, page, pageSize]);
+  }, [dateFilter, statusFilter, phoneFilter, page, pageSize, updateParams]);
 
   useEffect(() => {
     void loadOrders();

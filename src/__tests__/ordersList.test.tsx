@@ -79,4 +79,10 @@ describe('P4 – Staff Orders List', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/cancellation failed/i);
     expect(within(row).getByText('Confirmed')).toBeInTheDocument();
   });
+
+  it('clamps out-of-range page query params back to the last valid page', async () => {
+    renderWithProviders(<OrdersPage />, { initialEntries: ['/orders?page=99'] });
+
+    expect(await screen.findByText(/page 6 of 6/i)).toBeInTheDocument();
+  });
 });
