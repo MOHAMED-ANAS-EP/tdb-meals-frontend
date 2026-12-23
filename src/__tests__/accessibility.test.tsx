@@ -1,0 +1,117 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setMockFailureRate, setMockLatencyRange } from '../api/config';
+import { resetMockDb } from '../api/mealsApi';
+import { App } from '../App';
+import { OrderPage } from '../pages/OrderPage';
+import { OrdersPage } from '../pages/OrdersPage';
+import { renderWithProviders } from './testUtils';
+
+describe('P5 – Mobile & Accessibility', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetMockDb();
+    setMockLatencyRange(0, 0);
+    setMockFailureRate(0);
+  });
+
+  it('exposes a skip-to-main-content link targeting the main landmark', async () => {
+    renderWithProviders(<App />);
+    const skipLink = screen.getByRole('link', { name: /skip to main content/i });
+    expect(skipLink).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
+  });
+
+  it('completes the entire meal ordering flow using keyboard alone without clicking', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+
+    await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
+
+    // Tab to centre select -> search meals input
+    await user.tab();
+    expect(screen.getByLabelText(/pilgrim centre/i)).toHaveFocus();
+
+    await user.tab();
+    const searchInput = screen.getByLabelText(/search meals/i);
+    expect(searchInput).toHaveFocus();
+
+    // Filter down to Veg Lunch Thali via keyboard typing
+    await user.keyboard('lun');
+    expect(screen.getByRole('heading', { name: 'Veg Lunch Thali' })).toBeInTheDocument();
+
+    // Tab to clear search button, then to the Add button on Veg Lunch Thali
+    const addButton = screen.getByRole('button', { name: /add veg lunch thali to cart/i });
+    while (document.activeElement !== addButton) {
+      await user.tab();
+    }
+    expect(addButton).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    // Cart now has 1 item -> tab directly to Pilgrim Name field
+    const nameInput = screen.getByLabelText(/pilgrim name/i);
+    while (document.activeElement !== nameInput) {
+      await user.tab();
+    }
+    await user.keyboard('Suresh Kumar');
+
+    await user.tab();
+    expect(screen.getByLabelText(/phone number/i)).toHaveFocus();
+    await user.keyboard('9847012345');
+
+    await user.tab();
+    const hallSelect = screen.getByLabelText(/dining hall/i);
+    await waitFor(() => {
+      expect(hallSelect).not.toBeDisabled();
+    });
+    expect(hallSelect).toHaveFocus();
+    await user.selectOptions(hallSelect, 'hall-sab-1');
+
+    // Tab across meal date to Place order button and submit via Enter
+    await user.tab();
+    expect(screen.getByLabelText(/meal date/i)).toHaveFocus();
+
+    await user.tab();
+    const submitButton = screen.getByRole('button', { name: /place order/i });
+    expect(submitButton).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    const confirmedHeading = await screen.findByRole('heading', {
+      name: /meal coupon confirmed/i,
+    });
+    expect(confirmedHeading).toHaveFocus();
+    expect(screen.getByTestId('confirmed-order-total')).toHaveTextContent('₹60');
+  });
+
+  it('links form errors via aria-invalid and aria-describedby and focuses the first invalid field', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+
+    await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
+    await user.click(screen.getByRole('button', { name: /add veg lunch thali to cart/i }));
+    await user.click(screen.getByRole('button', { name: /place order/i }));
+
+    const nameInput = screen.getByLabelText(/pilgrim name/i);
+    await waitFor(() => {
+      expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    const describedById = nameInput.getAttribute('aria-describedby');
+    expect(describedById).toBeTruthy();
+    expect(document.getElementById(describedById!)).toHaveAttribute('role', 'alert');
+    expect(nameInput).toHaveFocus();
+  });
+
+  it('finds all staff filter controls by accessible label', async () => {
+    renderWithProviders(<OrdersPage />, { initialEntries: ['/orders'] });
+
+    expect(screen.getByLabelText(/meal date/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^status$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/search by phone/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/rows per page/i)).toBeInTheDocument();
+
+    await screen.findByText(/page 1 of 6/i);
+  });
+});
