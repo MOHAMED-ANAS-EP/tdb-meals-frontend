@@ -108,4 +108,15 @@ describe('P2 – Cart and Order Form', () => {
     renderWithProviders(<OrderPage />);
     expect(await screen.findByTestId('cart-total')).toHaveTextContent('₹120');
   });
+
+  it('blocks letters and symbols from being entered into the phone number field', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+
+    await screen.findByRole('heading', { name: 'Veg Lunch Thali' });
+    const phoneInput = screen.getByLabelText(/phone number/i);
+    await user.type(phoneInput, '98ab@#470!12345678');
+
+    expect(phoneInput).toHaveValue('9847012345');
+  });
 });

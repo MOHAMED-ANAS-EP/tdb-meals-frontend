@@ -1,4 +1,5 @@
 import { Clock, Minus, Plus } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import { MAX_ITEM_QUANTITY, addItem, selectCartItems, updateQuantity } from '../../store/cartSlice';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import type { Meal } from '../../types/domain';
@@ -10,6 +11,7 @@ interface MealCardProps {
 }
 
 export function MealCard({ meal }: MealCardProps) {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector(selectCartItems);
   const cartItem = cartItems.find((item) => item.mealId === meal.id);
@@ -57,7 +59,7 @@ export function MealCard({ meal }: MealCardProps) {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#7A1F1F] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E1616]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Add</span>
+            <span>{t.add}</span>
           </button>
         ) : (
           <div className="inline-flex items-center rounded-lg border border-[#7A1F1F]/30 bg-[#FEF2F2]">

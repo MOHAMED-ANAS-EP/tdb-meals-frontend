@@ -1,4 +1,5 @@
 import { CalendarDays, Filter, Phone, RotateCcw } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import type { OrderStatus } from '../../types/domain';
 
 interface OrdersFiltersProps {
@@ -24,6 +25,7 @@ export function OrdersFilters({
   onPageSizeChange,
   onClear,
 }: OrdersFiltersProps) {
+  const { t } = useI18n();
   const hasActiveFilters = Boolean(date || status !== 'ALL' || phone.trim());
 
   return (
@@ -38,7 +40,7 @@ export function OrdersFilters({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1C1917]"
           >
             <CalendarDays className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Meal Date</span>
+            <span>{t.mealDate}</span>
           </label>
           <input
             id="filter-date"
@@ -55,7 +57,7 @@ export function OrdersFilters({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1C1917]"
           >
             <Filter className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Status</span>
+            <span>{t.filterStatus}</span>
           </label>
           <select
             id="filter-status"
@@ -63,9 +65,9 @@ export function OrdersFilters({
             onChange={(event) => onStatusChange(event.target.value as OrderStatus | 'ALL')}
             className="w-full rounded-xl border border-[#E7E0D4] bg-white px-3 py-2 text-sm text-[#1C1917] shadow-xs hover:border-[#C9BFA9]"
           >
-            <option value="ALL">All statuses</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="CANCELLED">Cancelled</option>
+            <option value="ALL">{t.statusAll}</option>
+            <option value="CONFIRMED">{t.statusConfirmed}</option>
+            <option value="CANCELLED">{t.statusCancelled}</option>
           </select>
         </div>
 
@@ -75,14 +77,17 @@ export function OrdersFilters({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1C1917]"
           >
             <Phone className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Search by Phone</span>
+            <span>{t.searchByPhone}</span>
           </label>
           <input
             id="filter-phone"
             type="search"
-            inputMode="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={phone}
-            onChange={(event) => onPhoneChange(event.target.value)}
+            onChange={(event) =>
+              onPhoneChange(event.target.value.replace(/\D/g, '').slice(0, 10))
+            }
             placeholder="e.g. 98470"
             className="w-full rounded-xl border border-[#E7E0D4] bg-white px-3 py-2 text-sm text-[#1C1917] shadow-xs placeholder:text-stone-400 hover:border-[#C9BFA9]"
           />
@@ -93,7 +98,7 @@ export function OrdersFilters({
             htmlFor="filter-page-size"
             className="mb-1.5 block text-xs font-semibold text-[#1C1917]"
           >
-            Rows per page
+            {t.rowsPerPage}
           </label>
           <select
             id="filter-page-size"
@@ -101,9 +106,9 @@ export function OrdersFilters({
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
             className="w-full rounded-xl border border-[#E7E0D4] bg-white px-3 py-2 text-sm text-[#1C1917] shadow-xs hover:border-[#C9BFA9]"
           >
-            <option value="10">10 per page</option>
-            <option value="20">20 per page</option>
-            <option value="5">5 per page</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="5">5</option>
           </select>
         </div>
       </div>
@@ -116,7 +121,7 @@ export function OrdersFilters({
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#7A1F1F] transition hover:bg-[#F3ECE1]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Clear filters</span>
+            <span>{t.clearFilters}</span>
           </button>
         </div>
       )}

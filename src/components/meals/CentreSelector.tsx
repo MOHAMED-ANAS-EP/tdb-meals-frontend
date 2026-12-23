@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import type { Centre } from '../../types/domain';
 
 interface CentreSelectorProps {
@@ -14,6 +15,7 @@ export function CentreSelector({
   onSelect,
   disabled = false,
 }: CentreSelectorProps) {
+  const { t } = useI18n();
   const selected = centres.find((c) => c.id === selectedCentreId);
 
   return (
@@ -23,7 +25,7 @@ export function CentreSelector({
         className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#1C1917]"
       >
         <MapPin className="h-4 w-4 text-[#7A1F1F]" aria-hidden="true" />
-        <span>Pilgrim Centre</span>
+        <span>{t.pilgrimCentre}</span>
       </label>
       <select
         id="centre-select"

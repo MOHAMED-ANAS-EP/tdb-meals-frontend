@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, SearchX } from 'lucide-react';
 import { cancelOrder, getOrders } from '../api/mealsApi';
+import { useI18n } from '../i18n/LanguageContext';
 import {
   getErrorMessage,
   type Order,
@@ -38,6 +39,7 @@ function parsePageSize(raw: string | null): number {
 }
 
 export function OrdersPage() {
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const dateFilter = searchParams.get('date') ?? '';
@@ -62,6 +64,7 @@ export function OrdersPage() {
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
+  const skipNextFetchRef = useRef(false);
 
   const updateParams = useCallback(
     (updates: Partial<{ date: string; status: OrderStatus | 'ALL'; phone: string; page: number; pageSize: number }>) => {
@@ -94,6 +97,10 @@ export function OrdersPage() {
   );
 
   const loadOrders = useCallback(async () => {
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
+    }
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
 
@@ -110,6 +117,8 @@ export function OrdersPage() {
       if (requestIdRef.current === requestId) {
         setData(result);
         if (result.page !== page) {
+          // Canonicalize URL without firing a redundant second fetch for the same clamped page
+          skipNextFetchRef.current = true;
           updateParams({ page: result.page });
         }
       }
@@ -165,12 +174,9 @@ export function OrdersPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-[#1C1917] sm:text-2xl">
-              Dining Hall Staff Orders
+              {t.staffHeading}
             </h1>
-            <p className="mt-1 text-sm text-[#57534E]">
-              Look up pre-ordered meal coupons by date, status, or pilgrim phone number. Filters and
-              page position are preserved in the URL across refreshes.
-            </p>
+            <p className="mt-1 text-sm text-[#57534E]">{t.staffSubtitle}</p>
           </div>
         </div>
       </section>

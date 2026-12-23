@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { AlertCircle, CalendarDays, Loader2, Phone, User, Utensils } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import { selectCartItemCount } from '../../store/cartSlice';
 import { useAppSelector } from '../../store/hooks';
 import type { DiningHall } from '../../types/domain';
-import { getTodayLocalISO } from '../../utils/date';
+import { getMaxBookingDateISO, getTodayLocalISO } from '../../utils/date';
 import { createOrderSchema, type OrderFormValues } from '../../utils/orderSchema';
+import { normalizePhone } from '../../utils/phone';
 import { NetworkBanner } from '../ui/NetworkBanner';
 
 interface OrderFormProps {
@@ -28,9 +30,11 @@ export function OrderForm({
   submitError,
   onValidSubmit,
 }: OrderFormProps) {
+  const { t } = useI18n();
   const itemCount = useAppSelector(selectCartItemCount);
   const submittingGuardRef = useRef(false);
   const todayISO = getTodayLocalISO();
+  const maxDateISO = getMaxBookingDateISO();
 
   const hallIds = useMemo(() => diningHalls.map((h) => h.id), [diningHalls]);
   const schema = useMemo(() => createOrderSchema(hallIds), [hallIds]);
@@ -40,11 +44,12 @@ export function OrderForm({
     handleSubmit,
     setValue,
     getValues,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = useForm<OrderFormValues>({
     resolver: yupResolver(schema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
+    shouldFocusError: true,
     defaultValues: {
       pilgrimName: '',
       phone: '',
@@ -52,6 +57,8 @@ export function OrderForm({
       mealDate: todayISO,
     },
   });
+
+  const errorEntries = Object.entries(errors);
 
   // Reset dining hall selection if it no longer belongs to the active centre
   useEffect(() => {
@@ -98,11 +105,9 @@ export function OrderForm({
       className="rounded-2xl border border-[#E7E0D4] bg-white p-5 shadow-xs"
     >
       <h2 id="order-form-heading" className="text-base font-semibold text-[#1C1917]">
-        Pilgrim & Dining Details
+        {t.formHeading}
       </h2>
-      <p className="mt-1 text-xs text-[#57534E]">
-        All fields are required to reserve your meal coupon.
-      </p>
+      <p className="mt-1 text-xs text-[#57534E]">{t.formSubtitle}</p>
 
       {hallsError && (
         <div className="mt-4">
@@ -112,6 +117,16 @@ export function OrderForm({
             onRetry={onRetryHalls}
             isRetrying={hallsLoading}
           />
+        </div>
+      )}
+
+      {submitCount > 0 && errorEntries.length > 0 && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-[#991B1B]"
+        >
+          Please fix {errorEntries.length} {errorEntries.length === 1 ? 'field' : 'fields'} highlighted below before placing your order.
         </div>
       )}
 
@@ -135,14 +150,14 @@ export function OrderForm({
             className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
           >
             <User className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Pilgrim Name</span>
+            <span>{t.pilgrimName}</span>
           </label>
           <input
             id="pilgrim-name"
             type="text"
             autoComplete="name"
             disabled={isSubmitting}
-            placeholder="e.g. Aravind Nair"
+            placeholder={t.pilgrimNamePlaceholder}
             aria-invalid={Boolean(errors.pilgrimName)}
             aria-describedby={errors.pilgrimName ? 'pilgrim-name-error' : undefined}
             className={inputBaseClass(Boolean(errors.pilgrimName))}
@@ -161,19 +176,26 @@ export function OrderForm({
             className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
           >
             <Phone className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Phone Number</span>
+            <span>{t.phoneNumber}</span>
           </label>
           <input
             id="pilgrim-phone"
             type="tel"
-            inputMode="tel"
+            inputMode="numeric"
             autoComplete="tel"
+            maxLength={14}
             disabled={isSubmitting}
-            placeholder="10-digit mobile number"
+            placeholder={t.phonePlaceholder}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'pilgrim-phone-error' : undefined}
             className={inputBaseClass(Boolean(errors.phone))}
-            {...register('phone')}
+            {...register('phone', {
+              onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                // Immediately strip letters and symbols; smart-strip +91/0 prefixes on paste
+                const cleaned = normalizePhone(event.target.value).slice(0, 10);
+                event.target.value = cleaned;
+              },
+            })}
           />
           {errors.phone && (
             <p id="pilgrim-phone-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
@@ -188,7 +210,7 @@ export function OrderForm({
             className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
           >
             <Utensils className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Dining Hall</span>
+            <span>{t.diningHall}</span>
           </label>
           <select
             id="dining-hall"
@@ -199,7 +221,7 @@ export function OrderForm({
             {...register('diningHallId')}
           >
             <option value="">
-              {hallsLoading ? 'Loading dining halls…' : 'Select a dining hall'}
+              {hallsLoading ? t.loadingDiningHalls : t.selectDiningHall}
             </option>
             {diningHalls.map((hall) => (
               <option key={hall.id} value={hall.id}>
@@ -220,12 +242,13 @@ export function OrderForm({
             className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#1C1917]"
           >
             <CalendarDays className="h-3.5 w-3.5 text-[#7A1F1F]" aria-hidden="true" />
-            <span>Meal Date</span>
+            <span>{t.mealDate}</span>
           </label>
           <input
             id="meal-date"
             type="date"
             min={todayISO}
+            max={maxDateISO}
             disabled={isSubmitting}
             aria-invalid={Boolean(errors.mealDate)}
             aria-describedby={errors.mealDate ? 'meal-date-error' : undefined}
@@ -247,10 +270,10 @@ export function OrderForm({
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           <span>
             {isSubmitting
-              ? 'Placing order…'
+              ? t.placingOrder
               : itemCount === 0
-                ? 'Add meals to place order'
-                : 'Place order'}
+                ? t.addMealsToOrder
+                : t.placeOrder}
           </span>
         </button>
       </div>

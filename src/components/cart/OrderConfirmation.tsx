@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ClipboardList, MapPin, Utensils } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 import type { Order } from '../../types/domain';
 import { formatINR } from '../../utils/currency';
 import { formatDisplayDate } from '../../utils/date';
@@ -12,6 +13,7 @@ interface OrderConfirmationProps {
 }
 
 export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationProps) {
+  const { t } = useI18n();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -38,15 +40,13 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
           tabIndex={-1}
           className="mt-4 text-2xl font-bold tracking-tight text-[#1C1917] outline-none"
         >
-          Meal Coupon Confirmed
+          {t.confirmedHeading}
         </h1>
-        <p className="mt-1.5 text-sm text-[#57534E]">
-          Present this order number at the dining hall counter on your meal date.
-        </p>
+        <p className="mt-1.5 text-sm text-[#57534E]">{t.confirmedSubtitle}</p>
 
         <div className="mt-5 inline-flex flex-col items-center rounded-xl border border-[#E7E0D4] bg-[#FAF7F2] px-6 py-3">
           <span className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
-            Order Number
+            {t.orderNumber}
           </span>
           <span
             data-testid="confirmed-order-number"
@@ -61,7 +61,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
         <div className="flex items-start gap-2.5">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1F1F]" aria-hidden="true" />
           <div>
-            <dt className="text-xs font-medium text-[#57534E]">Pilgrim Centre</dt>
+            <dt className="text-xs font-medium text-[#57534E]">{t.pilgrimCentre}</dt>
             <dd className="font-semibold text-[#1C1917]">{order.centreName}</dd>
           </div>
         </div>
@@ -69,7 +69,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
         <div className="flex items-start gap-2.5">
           <Utensils className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1F1F]" aria-hidden="true" />
           <div>
-            <dt className="text-xs font-medium text-[#57534E]">Dining Hall</dt>
+            <dt className="text-xs font-medium text-[#57534E]">{t.diningHall}</dt>
             <dd data-testid="confirmed-dining-hall" className="font-semibold text-[#1C1917]">
               {order.diningHallName}
             </dd>
@@ -79,7 +79,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
         <div className="flex items-start gap-2.5">
           <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1F1F]" aria-hidden="true" />
           <div>
-            <dt className="text-xs font-medium text-[#57534E]">Meal Date</dt>
+            <dt className="text-xs font-medium text-[#57534E]">{t.mealDate}</dt>
             <dd className="tabular-nums font-semibold text-[#1C1917]">
               {formatDisplayDate(order.mealDate)}
             </dd>
@@ -87,7 +87,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
         </div>
 
         <div>
-          <dt className="text-xs font-medium text-[#57534E]">Pilgrim</dt>
+          <dt className="text-xs font-medium text-[#57534E]">{t.pilgrim}</dt>
           <dd className="font-semibold text-[#1C1917]">
             {order.pilgrimName}{' '}
             <span className="tabular-nums font-normal text-[#57534E]">
@@ -98,7 +98,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
       </dl>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold text-[#1C1917]">Order Summary</h2>
+        <h2 className="text-sm font-semibold text-[#1C1917]">{t.orderSummary}</h2>
         <ul className="mt-2 divide-y divide-[#F3ECE1] rounded-xl border border-[#E7E0D4] px-4">
           {order.items.map((item) => (
             <li key={item.mealId} className="flex items-center justify-between gap-3 py-3 text-sm">
@@ -116,7 +116,7 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
         </ul>
 
         <div className="mt-4 flex items-center justify-between border-t border-[#E7E0D4] pt-4">
-          <span className="text-sm font-semibold text-[#1C1917]">Total Paid</span>
+          <span className="text-sm font-semibold text-[#1C1917]">{t.totalPaid}</span>
           <span
             data-testid="confirmed-order-total"
             className="tabular-nums text-xl font-bold text-[#7A1F1F]"
@@ -132,14 +132,14 @@ export function OrderConfirmation({ order, onPlaceAnother }: OrderConfirmationPr
           onClick={onPlaceAnother}
           className="rounded-xl bg-[#7A1F1F] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#5E1616]"
         >
-          Place another order
+          {t.placeAnotherOrder}
         </button>
         <Link
           to="/orders"
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E0D4] bg-white px-5 py-2.5 text-sm font-semibold text-[#1C1917] transition hover:bg-[#F3ECE1]"
         >
           <ClipboardList className="h-4 w-4 text-[#7A1F1F]" aria-hidden="true" />
-          <span>View staff orders</span>
+          <span>{t.viewStaffOrders}</span>
         </Link>
       </div>
     </section>

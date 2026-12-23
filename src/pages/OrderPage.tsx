@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createOrder, getCentres, getDiningHalls, getMeals } from '../api/mealsApi';
+import { useI18n } from '../i18n/LanguageContext';
 import {
   clearCart,
   selectCartCentreId,
@@ -19,6 +20,7 @@ import { CentreSelector } from '../components/meals/CentreSelector';
 import { MealSearch } from '../components/meals/MealSearch';
 import { MealsList } from '../components/meals/MealsList';
 import { CartPanel } from '../components/cart/CartPanel';
+import { MobileCartBar } from '../components/cart/MobileCartBar';
 import { OrderForm } from '../components/cart/OrderForm';
 import { OrderConfirmation } from '../components/cart/OrderConfirmation';
 import { NetworkBanner } from '../components/ui/NetworkBanner';
@@ -32,6 +34,7 @@ function generateIdempotencyKey(): string {
 }
 
 export function OrderPage() {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector(selectCartItems);
   const cartCentreId = useAppSelector(selectCartCentreId);
@@ -225,16 +228,13 @@ export function OrderPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${cartItemCount > 0 ? 'pb-20 lg:pb-0' : ''}`}>
       <section className="rounded-2xl border border-[#E7E0D4] bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-xl font-bold tracking-tight text-[#1C1917] sm:text-2xl">
-            Pre-Order Vegetarian Meal Coupons
+            {t.orderPageTitle}
           </h1>
-          <p className="max-w-2xl text-sm text-[#57534E]">
-            Choose a Travancore Devaswom Board pilgrim centre to browse available pure vegetarian
-            meals and prices. Only active meal types are displayed for ordering.
-          </p>
+          <p className="max-w-2xl text-sm text-[#57534E]">{t.orderPageSubtitle}</p>
         </div>
 
         {centresError ? (
@@ -268,7 +268,7 @@ export function OrderPage() {
           <section aria-labelledby="meals-heading" className="space-y-4 lg:col-span-7 xl:col-span-8">
             <div className="flex items-center justify-between gap-3">
               <h2 id="meals-heading" className="text-lg font-semibold text-[#1C1917]">
-                Available Meals
+                {t.availableMeals}
               </h2>
             </div>
 
@@ -311,6 +311,8 @@ export function OrderPage() {
         onConfirm={confirmCentreSwitch}
         onCancel={() => setPendingCentreId(null)}
       />
+
+      <MobileCartBar />
     </div>
   );
 }
