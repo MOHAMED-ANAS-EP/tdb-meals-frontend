@@ -84,4 +84,25 @@ describe('P3 – Order Confirmation', () => {
     expect(await screen.findByRole('heading', { name: /meal coupon confirmed/i })).toBeInTheDocument();
     expect(screen.getByTestId('confirmed-order-total')).toHaveTextContent('₹160');
   });
+
+  it('generates a fresh idempotency key when order details are edited after failure', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+
+    await prepareValidOrder(user);
+
+    setMockFailureRate(1);
+    await user.click(screen.getByRole('button', { name: /place order/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/order could not be placed/i);
+
+    const nameInput = screen.getByLabelText(/pilgrim name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Divya Chandran');
+
+    setMockFailureRate(0);
+    await user.click(screen.getByRole('button', { name: /place order/i }));
+
+    expect(await screen.findByRole('heading', { name: /meal coupon confirmed/i })).toBeInTheDocument();
+    expect(screen.getByText(/divya chandran/i)).toBeInTheDocument();
+  });
 });

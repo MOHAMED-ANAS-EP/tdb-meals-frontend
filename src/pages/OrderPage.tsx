@@ -59,7 +59,7 @@ export function OrderPage() {
   // Guards against out-of-order responses when switching pilgrim centres rapidly
   const mealsRequestIdRef = useRef(0);
   const hallsRequestIdRef = useRef(0);
-  const idempotencyKeyRef = useRef<string | null>(null);
+  const idempotencyDraftRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const loadCentres = useCallback(async () => {
     setCentresLoading(true);
@@ -164,15 +164,31 @@ export function OrderPage() {
     }
     dispatch(clearCart());
     setSubmitError(null);
-    idempotencyKeyRef.current = null;
+    idempotencyDraftRef.current = null;
     setSelectedCentreId(pendingCentreId);
     setSearchQuery('');
     setPendingCentreId(null);
   };
 
   const handleSubmitOrder = async (values: OrderFormValues, hall: DiningHall) => {
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = generateIdempotencyKey();
+    const items = cartItems.map((item) => ({
+      mealId: item.mealId,
+      quantity: item.quantity,
+    }));
+    const fingerprint = JSON.stringify({
+      centreId: selectedCentreId,
+      diningHallId: hall.id,
+      pilgrimName: values.pilgrimName.trim(),
+      phone: values.phone.trim(),
+      mealDate: values.mealDate,
+      items,
+    });
+
+    if (idempotencyDraftRef.current?.fingerprint !== fingerprint) {
+      idempotencyDraftRef.current = {
+        fingerprint,
+        key: generateIdempotencyKey(),
+      };
     }
 
     setIsSubmitting(true);
@@ -184,16 +200,13 @@ export function OrderPage() {
         pilgrimName: values.pilgrimName,
         phone: values.phone,
         mealDate: values.mealDate,
-        items: cartItems.map((item) => ({
-          mealId: item.mealId,
-          quantity: item.quantity,
-        })),
-        idempotencyKey: idempotencyKeyRef.current,
+        items,
+        idempotencyKey: idempotencyDraftRef.current.key,
       });
 
       setConfirmedOrder(order);
       dispatch(clearCart());
-      idempotencyKeyRef.current = null;
+      idempotencyDraftRef.current = null;
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Unable to place your order.'));
     } finally {
@@ -204,7 +217,7 @@ export function OrderPage() {
   const handlePlaceAnother = () => {
     setConfirmedOrder(null);
     setSubmitError(null);
-    idempotencyKeyRef.current = null;
+    idempotencyDraftRef.current = null;
   };
 
   if (confirmedOrder) {
