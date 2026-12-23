@@ -1,22 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getCentres, getDiningHalls, getMeals } from '../api/mealsApi';
+import { createOrder, getCentres, getDiningHalls, getMeals } from '../api/mealsApi';
 import {
   clearCart,
   selectCartCentreId,
   selectCartItemCount,
+  selectCartItems,
 } from '../store/cartSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { getErrorMessage, type Centre, type DiningHall, type Meal } from '../types/domain';
+import {
+  getErrorMessage,
+  type Centre,
+  type DiningHall,
+  type Meal,
+  type Order,
+} from '../types/domain';
+import type { OrderFormValues } from '../utils/orderSchema';
 import { CentreSelector } from '../components/meals/CentreSelector';
 import { MealSearch } from '../components/meals/MealSearch';
 import { MealsList } from '../components/meals/MealsList';
 import { CartPanel } from '../components/cart/CartPanel';
 import { OrderForm } from '../components/cart/OrderForm';
+import { OrderConfirmation } from '../components/cart/OrderConfirmation';
 import { NetworkBanner } from '../components/ui/NetworkBanner';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ord-key-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function OrderPage() {
   const dispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
   const cartCentreId = useAppSelector(selectCartCentreId);
   const cartItemCount = useAppSelector(selectCartItemCount);
 
@@ -35,9 +52,14 @@ export function OrderPage() {
   const [hallsLoading, setHallsLoading] = useState(false);
   const [hallsError, setHallsError] = useState<string | null>(null);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
   // Guards against out-of-order responses when switching pilgrim centres rapidly
   const mealsRequestIdRef = useRef(0);
   const hallsRequestIdRef = useRef(0);
+  const idempotencyDraftRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const loadCentres = useCallback(async () => {
     setCentresLoading(true);
@@ -141,10 +163,66 @@ export function OrderPage() {
       return;
     }
     dispatch(clearCart());
+    setSubmitError(null);
+    idempotencyDraftRef.current = null;
     setSelectedCentreId(pendingCentreId);
     setSearchQuery('');
     setPendingCentreId(null);
   };
+
+  const handleSubmitOrder = async (values: OrderFormValues, hall: DiningHall) => {
+    const items = cartItems.map((item) => ({
+      mealId: item.mealId,
+      quantity: item.quantity,
+    }));
+    const fingerprint = JSON.stringify({
+      centreId: selectedCentreId,
+      diningHallId: hall.id,
+      pilgrimName: values.pilgrimName.trim(),
+      phone: values.phone.trim(),
+      mealDate: values.mealDate,
+      items,
+    });
+
+    if (idempotencyDraftRef.current?.fingerprint !== fingerprint) {
+      idempotencyDraftRef.current = {
+        fingerprint,
+        key: generateIdempotencyKey(),
+      };
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const order = await createOrder({
+        centreId: selectedCentreId,
+        diningHallId: hall.id,
+        pilgrimName: values.pilgrimName,
+        phone: values.phone,
+        mealDate: values.mealDate,
+        items,
+        idempotencyKey: idempotencyDraftRef.current.key,
+      });
+
+      setConfirmedOrder(order);
+      dispatch(clearCart());
+      idempotencyDraftRef.current = null;
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, 'Unable to place your order.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePlaceAnother = () => {
+    setConfirmedOrder(null);
+    setSubmitError(null);
+    idempotencyDraftRef.current = null;
+  };
+
+  if (confirmedOrder) {
+    return <OrderConfirmation order={confirmedOrder} onPlaceAnother={handlePlaceAnother} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -215,6 +293,9 @@ export function OrderPage() {
               hallsLoading={hallsLoading}
               hallsError={hallsError}
               onRetryHalls={() => void loadDiningHalls(selectedCentreId)}
+              isSubmitting={isSubmitting}
+              submitError={submitError}
+              onValidSubmit={handleSubmitOrder}
             />
           </aside>
         </div>

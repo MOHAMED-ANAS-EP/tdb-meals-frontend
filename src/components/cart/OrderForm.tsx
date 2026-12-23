@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { CalendarDays, CheckCircle2, Phone, User, Utensils } from 'lucide-react';
+import { AlertCircle, CalendarDays, Loader2, Phone, User, Utensils } from 'lucide-react';
 import { selectCartItemCount } from '../../store/cartSlice';
 import { useAppSelector } from '../../store/hooks';
 import type { DiningHall } from '../../types/domain';
@@ -14,7 +14,9 @@ interface OrderFormProps {
   hallsLoading: boolean;
   hallsError: string | null;
   onRetryHalls: () => void;
-  onValidSubmit?: (values: OrderFormValues, hall: DiningHall) => Promise<void> | void;
+  isSubmitting: boolean;
+  submitError: string | null;
+  onValidSubmit: (values: OrderFormValues, hall: DiningHall) => Promise<void>;
 }
 
 export function OrderForm({
@@ -22,10 +24,12 @@ export function OrderForm({
   hallsLoading,
   hallsError,
   onRetryHalls,
+  isSubmitting,
+  submitError,
   onValidSubmit,
 }: OrderFormProps) {
   const itemCount = useAppSelector(selectCartItemCount);
-  const [validatedMessage, setValidatedMessage] = useState<string | null>(null);
+  const submittingGuardRef = useRef(false);
   const todayISO = getTodayLocalISO();
 
   const hallIds = useMemo(() => diningHalls.map((h) => h.id), [diningHalls]);
@@ -58,23 +62,26 @@ export function OrderForm({
   }, [diningHalls, getValues, setValue]);
 
   const submitHandler = handleSubmit(async (values) => {
-    setValidatedMessage(null);
+    // Synchronous ref guard prevents duplicate requests from rapid same-tick double clicks
+    if (submittingGuardRef.current || isSubmitting || itemCount === 0) {
+      return;
+    }
     const hall = diningHalls.find((h) => h.id === values.diningHallId);
     if (!hall) {
       return;
     }
-    if (onValidSubmit) {
+
+    submittingGuardRef.current = true;
+    try {
       await onValidSubmit(values, hall);
-      return;
+    } finally {
+      submittingGuardRef.current = false;
     }
-    setValidatedMessage(
-      `Order details validated for ${values.pilgrimName.trim()} at ${hall.name}. Order submission arrives in PR #3.`,
-    );
   });
 
   const inputBaseClass = (hasError: boolean) =>
     [
-      'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#1C1917] shadow-xs transition placeholder:text-stone-400',
+      'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#1C1917] shadow-xs transition placeholder:text-stone-400 disabled:cursor-not-allowed disabled:bg-stone-100',
       hasError
         ? 'border-[#B91C1C] bg-red-50/30 focus:border-[#B91C1C]'
         : 'border-[#E7E0D4] hover:border-[#C9BFA9]',
@@ -87,6 +94,7 @@ export function OrderForm({
       }}
       noValidate
       aria-labelledby="order-form-heading"
+      aria-busy={isSubmitting}
       className="rounded-2xl border border-[#E7E0D4] bg-white p-5 shadow-xs"
     >
       <h2 id="order-form-heading" className="text-base font-semibold text-[#1C1917]">
@@ -107,14 +115,16 @@ export function OrderForm({
         </div>
       )}
 
-      {validatedMessage && (
+      {submitError && (
         <div
-          role="status"
-          aria-live="polite"
-          className="mt-4 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-xs text-[#166534]"
+          role="alert"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#991B1B]"
         >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{validatedMessage}</span>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Order could not be placed</p>
+            <p className="mt-0.5">{submitError} Your cart and details are saved—please try again.</p>
+          </div>
         </div>
       )}
 
@@ -131,6 +141,7 @@ export function OrderForm({
             id="pilgrim-name"
             type="text"
             autoComplete="name"
+            disabled={isSubmitting}
             placeholder="e.g. Aravind Nair"
             aria-invalid={Boolean(errors.pilgrimName)}
             aria-describedby={errors.pilgrimName ? 'pilgrim-name-error' : undefined}
@@ -157,6 +168,7 @@ export function OrderForm({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
+            disabled={isSubmitting}
             placeholder="10-digit mobile number"
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'pilgrim-phone-error' : undefined}
@@ -180,7 +192,7 @@ export function OrderForm({
           </label>
           <select
             id="dining-hall"
-            disabled={hallsLoading || diningHalls.length === 0}
+            disabled={isSubmitting || hallsLoading || diningHalls.length === 0}
             aria-invalid={Boolean(errors.diningHallId)}
             aria-describedby={errors.diningHallId ? 'dining-hall-error' : undefined}
             className={inputBaseClass(Boolean(errors.diningHallId))}
@@ -214,6 +226,7 @@ export function OrderForm({
             id="meal-date"
             type="date"
             min={todayISO}
+            disabled={isSubmitting}
             aria-invalid={Boolean(errors.mealDate)}
             aria-describedby={errors.mealDate ? 'meal-date-error' : undefined}
             className={inputBaseClass(Boolean(errors.mealDate))}
@@ -228,10 +241,17 @@ export function OrderForm({
 
         <button
           type="submit"
-          disabled={itemCount === 0}
-          className="w-full rounded-xl bg-[#7A1F1F] px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#5E1616] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+          disabled={itemCount === 0 || isSubmitting}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7A1F1F] px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#5E1616] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
         >
-          {itemCount === 0 ? 'Add meals to place order' : 'Place order'}
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          <span>
+            {isSubmitting
+              ? 'Placing order…'
+              : itemCount === 0
+                ? 'Add meals to place order'
+                : 'Place order'}
+          </span>
         </button>
       </div>
     </form>
