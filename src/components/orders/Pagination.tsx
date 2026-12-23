@@ -32,9 +32,7 @@ export function Pagination({
       className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#E7E0D4] bg-white px-4 py-3 shadow-xs sm:flex-row"
     >
       <p className="tabular-nums text-xs font-medium text-[#57534E]">
-        Showing <span className="font-semibold text-[#1C1917]">{start}</span>–
-        <span className="font-semibold text-[#1C1917]">{end}</span> of{' '}
-        <span className="font-semibold text-[#1C1917]">{total}</span> orders
+        {t.showingRange(start, end, total)}
       </p>
 
       <div className="flex items-center gap-2">
@@ -49,7 +47,7 @@ export function Pagination({
         </button>
 
         <span className="tabular-nums px-2 text-xs font-semibold text-[#1C1917]">
-          Page {page} of {totalPages}
+          {t.pageOf(page, totalPages)}
         </span>
 
         <button

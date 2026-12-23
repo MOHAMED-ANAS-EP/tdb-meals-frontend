@@ -134,4 +134,16 @@ describe('P5 – Mobile & Accessibility', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByText('Travancore Devaswom Board')).toBeInTheDocument();
   });
+
+  it('localizes pagination range and page indicator in Malayalam', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<App />, { initialEntries: ['/orders'] });
+
+    expect(await screen.findByText(/showing 1–10 of 52 orders/i)).toBeInTheDocument();
+    expect(screen.getByText(/page 1 of 6/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'മലയാളം' }));
+    expect(screen.getByText('ആകെ 52 ഓർഡറുകളിൽ 1–10 കാണിക്കുന്നു')).toBeInTheDocument();
+    expect(screen.getByText('പേജ് 1 / 6')).toBeInTheDocument();
+  });
 });

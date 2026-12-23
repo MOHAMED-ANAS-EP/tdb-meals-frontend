@@ -59,6 +59,8 @@ export interface Translations {
   clearFilters: string;
   previous: string;
   next: string;
+  showingRange: (start: number, end: number, total: number) => string;
+  pageOf: (page: number, totalPages: number) => string;
   cancel: string;
   cancelOrder: string;
   cancelling: string;
@@ -127,6 +129,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     clearFilters: 'Clear filters',
     previous: 'Previous',
     next: 'Next',
+    showingRange: (start, end, total) => `Showing ${start}–${end} of ${total} orders`,
+    pageOf: (page, totalPages) => `Page ${page} of ${totalPages}`,
     cancel: 'Cancel',
     cancelOrder: 'Cancel order',
     cancelling: 'Cancelling…',
@@ -193,6 +197,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     clearFilters: 'ഫിൽട്ടറുകൾ മായ്ക്കുക',
     previous: 'മുൻപേ',
     next: 'അടുത്തത്',
+    showingRange: (start, end, total) => `ആകെ ${total} ഓർഡറുകളിൽ ${start}–${end} കാണിക്കുന്നു`,
+    pageOf: (page, totalPages) => `പേജ് ${page} / ${totalPages}`,
     cancel: 'റദ്ദാക്കുക',
     cancelOrder: 'ഓർഡർ റദ്ദാക്കുക',
     cancelling: 'റദ്ദാക്കുന്നു…',
