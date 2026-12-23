@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setMockFailureRate, setMockLatencyRange } from '../api/config';
 import { resetMockDb } from '../api/mealsApi';
 import { OrderPage } from '../pages/OrderPage';
+import { CART_STORAGE_KEY } from '../store/cartSlice';
 import { addDaysLocalISO } from '../utils/date';
 import { renderWithProviders } from './testUtils';
 
@@ -89,5 +90,22 @@ describe('P2 – Cart and Order Form', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pamba Kanji Meal' })).toBeInTheDocument();
     expect(screen.getByText(/no meals added yet/i)).toBeInTheDocument();
+  });
+
+  it('ignores corrupted items stored in localStorage instead of producing NaN totals', async () => {
+    window.localStorage.setItem(
+      CART_STORAGE_KEY,
+      JSON.stringify({
+        centreId: 'ctr-sabarimala',
+        items: [
+          { mealId: 'bad-1', name: 'Broken', unitPrice: '60', quantity: 2 },
+          { mealId: 'bad-2', name: 'Zero qty', unitPrice: 40, quantity: 0 },
+          { mealId: 'meal-sab-2', name: 'Veg Lunch Thali', unitPrice: 60, quantity: 2 },
+        ],
+      }),
+    );
+
+    renderWithProviders(<OrderPage />);
+    expect(await screen.findByTestId('cart-total')).toHaveTextContent('₹120');
   });
 });

@@ -14,6 +14,33 @@ export const EMPTY_CART: CartState = {
   items: [],
 };
 
+function sanitizeCartItem(entry: unknown): CartItem | null {
+  if (!entry || typeof entry !== 'object') {
+    return null;
+  }
+  const candidate = entry as Partial<CartItem>;
+  if (
+    typeof candidate.mealId !== 'string' ||
+    candidate.mealId.trim().length === 0 ||
+    typeof candidate.name !== 'string' ||
+    candidate.name.trim().length === 0 ||
+    typeof candidate.unitPrice !== 'number' ||
+    !Number.isFinite(candidate.unitPrice) ||
+    candidate.unitPrice < 0 ||
+    typeof candidate.quantity !== 'number' ||
+    !Number.isInteger(candidate.quantity) ||
+    candidate.quantity < 1
+  ) {
+    return null;
+  }
+  return {
+    mealId: candidate.mealId,
+    name: candidate.name,
+    unitPrice: candidate.unitPrice,
+    quantity: Math.min(MAX_ITEM_QUANTITY, candidate.quantity),
+  };
+}
+
 export function loadCartFromStorage(): CartState {
   try {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
@@ -24,9 +51,15 @@ export function loadCartFromStorage(): CartState {
     if (!parsed || !Array.isArray(parsed.items)) {
       return EMPTY_CART;
     }
+    const validItems = parsed.items
+      .map(sanitizeCartItem)
+      .filter((item): item is CartItem => item !== null);
+    if (validItems.length === 0) {
+      return EMPTY_CART;
+    }
     return {
       centreId: typeof parsed.centreId === 'string' ? parsed.centreId : null,
-      items: parsed.items,
+      items: validItems,
     };
   } catch (err) {
     console.warn('Could not restore cart from localStorage:', err);
