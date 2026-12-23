@@ -2,15 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { OrderPage } from './pages/OrderPage';
-
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
-  return (
-    <section className="rounded-2xl border border-[#E7E0D4] bg-white p-8 text-center shadow-xs">
-      <h1 className="text-xl font-semibold text-[#1C1917]">{title}</h1>
-      <p className="mt-2 text-sm text-[#57534E]">{description}</p>
-    </section>
-  );
-}
+import { OrdersPage } from './pages/OrdersPage';
 
 export function App() {
   return (
@@ -18,15 +10,7 @@ export function App() {
       <AppLayout>
         <Routes>
           <Route path="/" element={<OrderPage />} />
-          <Route
-            path="/orders"
-            element={
-              <PlaceholderPage
-                title="Dining Hall Staff Orders"
-                description="Staff order lookup, filters, pagination, and cancellation (P4) arrive in PR #4."
-              />
-            }
-          />
+          <Route path="/orders" element={<OrdersPage />} />
         </Routes>
       </AppLayout>
     </ErrorBoundary>
