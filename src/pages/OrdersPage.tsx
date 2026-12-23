@@ -62,6 +62,7 @@ export function OrdersPage() {
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
+  const skipNextFetchRef = useRef(false);
 
   const updateParams = useCallback(
     (updates: Partial<{ date: string; status: OrderStatus | 'ALL'; phone: string; page: number; pageSize: number }>) => {
@@ -94,6 +95,10 @@ export function OrdersPage() {
   );
 
   const loadOrders = useCallback(async () => {
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
+    }
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
 
@@ -110,6 +115,8 @@ export function OrdersPage() {
       if (requestIdRef.current === requestId) {
         setData(result);
         if (result.page !== page) {
+          // Canonicalize URL without firing a redundant second fetch for the same clamped page
+          skipNextFetchRef.current = true;
           updateParams({ page: result.page });
         }
       }
